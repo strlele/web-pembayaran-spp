@@ -116,6 +116,7 @@ Route::middleware(['auth', 'isAdmin'])->prefix('admin')->name('admin.')->group(f
     Route::post('/pembayaran', [AdminPembayaranController::class, 'store'])->name('pembayaran.store');
     Route::get('/pembayaran/history', [AdminPembayaranController::class, 'history'])->name('pembayaran.history');
     Route::delete('/pembayaran/history', [AdminPembayaranController::class, 'bulkDelete'])->name('pembayaran.history.delete');
+    Route::get('/pembayaran/{pembayaran}/kwitansi', [AdminPembayaranController::class, 'kwitansiPdf'])->name('pembayaran.kwitansi');
     Route::get('/pembayaran/paid-months', [AdminPembayaranController::class, 'paidMonths'])->name('pembayaran.paid_months');
     Route::get('/pembayaran/siswa-search', [AdminPembayaranController::class, 'siswaSearch'])->name('pembayaran.siswa_search');
     Route::get('/pembayaran/preview-diskon', [AdminPembayaranController::class, 'previewDiskon'])->name('pembayaran.preview_diskon');
@@ -131,6 +132,7 @@ Route::middleware(['auth', 'isPetugas'])->prefix('petugas')->name('petugas.')->g
     Route::get('/pembayaran', [PetugasController::class, 'pembayaran'])->name('pembayaran');
     Route::post('/pembayaran', [PetugasController::class, 'store'])->name('pembayaran.store');
     Route::get('/pembayaran/history', [PetugasController::class, 'history'])->name('pembayaran.history');
+    Route::get('/pembayaran/{pembayaran}/kwitansi', [PetugasController::class, 'kwitansiPdf'])->name('pembayaran.kwitansi');
     Route::get('/siswa/{nisn}', [PetugasController::class, 'siswaLookup'])->name('siswa.lookup');
     Route::get('/pembayaran/paid-months', [PetugasController::class, 'paidMonths'])->name('pembayaran.paid_months');
     Route::get('/pembayaran/siswa-search', [PetugasController::class, 'siswaSearch'])->name('pembayaran.siswa_search');

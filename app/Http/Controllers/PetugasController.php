@@ -32,6 +32,7 @@ class PetugasController extends Controller
             ->sum('jumlah_bayar');
 
         $transaksiTerakhir = Pembayaran::where('id_petugas', $petugasId)
+            ->with(['siswa.kelas.kompetensi'])
             ->orderByDesc('tgl_bayar')
             ->limit(5)
             ->get();
@@ -120,7 +121,7 @@ class PetugasController extends Controller
         }
 
         // Ambil daftar pembayaran yang baru saja dibuat untuk dijadikan satu kwitansi
-        $pembayaranList = Pembayaran::with(['siswa.kelas', 'spp', 'petugas'])
+        $pembayaranList = Pembayaran::with(['siswa.kelas.kompetensi', 'spp', 'petugas'])
             ->where('nisn', $validated['nisn'])
             ->whereDate('tgl_bayar', $validated['tgl_bayar'])
             ->where('tahun_dibayar', $validated['tahun_dibayar'])
@@ -207,6 +208,19 @@ class PetugasController extends Controller
                     ->orderByDesc('tahun')
                     ->orderByRaw("FIELD(bulan,'Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember')")
                     ->first();
+
+                $kelasNama = optional($s->kelas)->nama_kelas;
+                $kodeKompetensi = optional(optional($s->kelas)->kompetensi)->kode_kompetensi;
+                $kelasKode = $kelasNama;
+                if ($kelasNama && $kodeKompetensi) {
+                    $kelasKode = stripos($kelasNama, $kodeKompetensi) === false
+                        ? ($kelasNama . '-' . $kodeKompetensi)
+                        : $kelasNama;
+                }
+
+                $label = trim($s->nama
+                    . ($kelasKode ? (' – ' . $kelasKode) : '')
+                    . ' (' . $s->nisn . ')');
                 return [
                     'nisn' => $s->nisn,
                     'nis' => $s->nis,
@@ -214,9 +228,11 @@ class PetugasController extends Controller
                     'id_spp' => $s->id_spp,
                     'status_sosial' => $s->status_sosial ?? 'normal',
                     'peringkat' => $prestasi ? (int) $prestasi->peringkat : null,
-                    'kelas' => optional($s->kelas)->nama_kelas,
+                    'kelas' => $kelasNama,
+                    'kelas_kode' => $kelasKode,
+                    'kode_kompetensi' => $kodeKompetensi,
                     'kompetensi' => optional(optional($s->kelas)->kompetensi)->nama_kompetensi,
-                    'label' => trim($s->nama . ($s->kelas ? (' - ' . $s->kelas->nama_kelas) : '') . ' (' . $s->nisn . ')'),
+                    'label' => $label,
                 ];
             });
         return response()->json($items);
@@ -245,12 +261,18 @@ class PetugasController extends Controller
         $query = Pembayaran::query()
             ->leftJoin('spp', 'pembayaran.id_spp', '=', 'spp.id_spp')
             ->leftJoin('petugas', 'pembayaran.id_petugas', '=', 'petugas.id_petugas')
+            ->leftJoin('siswa', 'pembayaran.nisn', '=', 'siswa.nisn')
+            ->leftJoin('kelas', 'siswa.id_kelas', '=', 'kelas.id_kelas')
+            ->leftJoin('kompetensi_keahlian', 'kelas.id_kompetensi', '=', 'kompetensi_keahlian.id_kompetensi')
             ->select(
                 'pembayaran.*',
                 'spp.tahun as spp_tahun',
                 'spp.nominal as spp_nominal',
                 'petugas.nama_petugas as entri_nama',
-                'petugas.level as entri_level'
+                'petugas.level as entri_level',
+                'siswa.nama as nama_siswa',
+                'kelas.nama_kelas as kelas_nama',
+                'kompetensi_keahlian.kode_kompetensi as kode_kompetensi'
             );
 
         if ($request->filled('nisn')) {
@@ -269,7 +291,22 @@ class PetugasController extends Controller
         $items = $query->orderByDesc('pembayaran.tgl_bayar')->paginate(5)->appends($request->query());
 
         $sppOptions = Spp::orderByDesc('tahun')->get();
-        $siswaOptions = Siswa::with(['kelas'])->orderBy('nama')->get();
+        $siswaOptions = Siswa::with(['kelas.kompetensi'])->orderBy('nama')->get();
         return view('petugas.pembayaran.history', compact('items','sppOptions','siswaOptions'));
+    }
+
+    public function kwitansiPdf(Pembayaran $pembayaran)
+    {
+        $pembayaran->loadMissing(['siswa.kelas.kompetensi', 'spp', 'petugas']);
+
+        $pembayaranList = collect([$pembayaran]);
+        $fileName = 'kwitansi-spp-' . $pembayaran->nisn . '-' . now()->format('YmdHis') . '.pdf';
+
+        $pdf = Pdf::loadView('petugas.pembayaran.kwitansi-pdf', [
+            'pembayaranList' => $pembayaranList,
+            'message' => 'Cetak ulang kwitansi untuk 1 bulan',
+        ]);
+
+        return $pdf->download($fileName);
     }
 }

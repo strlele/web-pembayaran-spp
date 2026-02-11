@@ -1,4 +1,4 @@
-<div class="sticky top-0 z-10 py-2.5 bg-gray-50/80 backdrop-blur border-b border-gray-200/70">
+<div class="sticky top-0 z-10 py-3.5 bg-gray-50/80 backdrop-blur border-b border-gray-200/70">
     <div class="container mx-auto px-4 sm:px-6 lg:px-8 flex flex-col gap-3">
         @php
             $user = auth()->user();
@@ -34,7 +34,7 @@
         <div class="hidden lg:flex items-center justify-between gap-4">
             <!-- Desktop hamburger to toggle sidebar -->
             <button @click="sidebarOpen = !sidebarOpen" type="button"
-                class="inline-flex h-9 w-9 items-center justify-center rounded-full bg-white shadow-sm ring-1 ring-gray-200 text-gray-600 hover:text-emerald-600 hover:ring-emerald-200 transition">
+                class="inline-flex h-9 w-9 items-center justify-center rounded-full bg-white ring-1 ring-gray-200 text-gray-600 hover:text-emerald-600 hover:ring-emerald-200 transition">
                 <i class="bi bi-list text-lg"></i>
             </button>
 
@@ -42,16 +42,10 @@
             <div class="flex items-center gap-3 sm:gap-4" x-data="{ openUser: false }"
                 @click.away="openUser = false">
                 <div class="flex-1 max-w-xl">
-                    <div
-                        class="flex items-center gap-3 rounded-full bg-white px-4 py-2 shadow-sm ring-1 ring-gray-200 focus-within:ring-2 focus-within:ring-emerald-500/50">
+                    <div class="flex items-center gap-3 rounded-full bg-white px-4 py-1 ring-1 ring-gray-200 focus-within:ring-2 focus-within:ring-emerald-500/50">
                         <i class="bi bi-search text-gray-400 text-sm"></i>
-                        <input type="text" placeholder="Search task"
+                        <input type="text" placeholder="Telusuri"
                             class="flex-1 bg-transparent text-sm text-gray-800 placeholder:text-gray-400 border-0 focus:ring-0 focus:outline-none" />
-                        <div
-                            class="hidden sm:inline-flex items-center gap-1 rounded-full bg-gray-50 px-2.5 py-1 text-[11px] font-semibold text-gray-500 ring-1 ring-gray-200">
-                            <span class="text-xs">⌘</span>
-                            <span>F</span>
-                        </div>
                     </div>
                 </div>
                 <button type="button"

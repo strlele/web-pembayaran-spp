@@ -58,15 +58,15 @@
         </a>
 
         <div class="pt-4 pb-1 px-4 text-[11px] font-semibold tracking-widest text-slate-400/80">
-            TRANSAKSI
+            LAPORAN
         </div>
 
-        <a href="{{ route('admin.pembayaran.index') }}"
+        <!-- <a href="{{ route('admin.pembayaran.index') }}"
             class="group relative flex items-center gap-2 text-sm font-medium px-4 py-3 rounded-md transition-all duration-200 overflow-hidden {{ request()->routeIs('admin.pembayaran.index') ? 'bg-emerald-500/15 text-white ring-1 ring-emerald-400/30 shadow-lg shadow-emerald-500/10' : 'text-slate-300 hover:bg-emerald-500/10 hover:text-white hover:ring-1 hover:ring-emerald-400/20' }}">
             <i
                 class="bi bi-wallet2 text-sm transition-colors {{ request()->routeIs('admin.pembayaran.index') ? 'text-emerald-200' : 'text-slate-400 group-hover:text-emerald-200' }}"></i>
             <span>Pembayaran</span>
-        </a>
+        </a> -->
 
         <a href="{{ route('admin.pembayaran.history') }}"
             class="group relative flex items-center gap-2 text-sm font-medium px-4 py-3 rounded-md transition-all duration-200 overflow-hidden {{ request()->routeIs('admin.pembayaran.history') ? 'bg-emerald-500/15 text-white ring-1 ring-emerald-400/30 shadow-lg shadow-emerald-500/10' : 'text-slate-300 hover:bg-emerald-500/10 hover:text-white hover:ring-1 hover:ring-emerald-400/20' }}">
@@ -75,9 +75,6 @@
             <span>History</span>
         </a>
 
-        <div class="pt-4 pb-1 px-4 text-[11px] font-semibold tracking-widest text-slate-400/80">
-            LAPORAN
-        </div>
 
         <a href="{{ route('admin.laporan.index') }}"
             class="group relative flex items-center gap-2 text-sm font-medium px-4 py-3 rounded-md transition-all duration-200 overflow-hidden {{ request()->routeIs('admin.laporan.*') ? 'bg-emerald-500/15 text-white ring-1 ring-emerald-400/30 shadow-lg shadow-emerald-500/10' : 'text-slate-300 hover:bg-emerald-500/10 hover:text-white hover:ring-1 hover:ring-emerald-400/20' }}">

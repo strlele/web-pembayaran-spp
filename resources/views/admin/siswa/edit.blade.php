@@ -81,7 +81,7 @@
           </div>
 
           <div>
-            <label class="block text-sm font-medium text-gray-700">Status Sosial</label>
+            <label class="block text-sm font-medium text-gray-700">Kategori</label>
             <select name="status_sosial" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-gray-900 focus:ring-gray-900" required>
               <option value="normal" {{ old('status_sosial', $siswa->status_sosial ?? 'normal')==='normal' ? 'selected' : '' }}>Normal</option>
               <option value="kurang_mampu" {{ old('status_sosial', $siswa->status_sosial ?? '')==='kurang_mampu' ? 'selected' : '' }}>Kurang Mampu</option>

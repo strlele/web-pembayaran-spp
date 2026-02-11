@@ -37,8 +37,16 @@
               <option value="">Semua</option>
               @isset($siswaOptions)
                 @foreach($siswaOptions as $s)
+                  @php($kelasNama = $s->kelas?->nama_kelas)
+                  @php($kodeKompetensi = $s->kelas?->kompetensi?->kode_kompetensi)
+                  @php($kelasKode = $kelasNama)
+                  @php(
+                    $kelasKode = ($kelasNama && $kodeKompetensi && stripos($kelasNama, $kodeKompetensi) === false)
+                      ? ($kelasNama.'-'.$kodeKompetensi)
+                      : $kelasNama
+                  )
                   <option value="{{ $s->nisn }}" {{ request('nisn')==$s->nisn ? 'selected' : '' }}>
-                    {{ $s->nama }}{{ $s->kelas? ' - '.$s->kelas->nama_kelas : '' }} ({{ $s->nisn }})
+                    {{ $s->nama }}{{ $kelasKode ? ' – '.$kelasKode : '' }} ({{ $s->nisn }})
                   </option>
                 @endforeach
               @endisset
@@ -134,8 +142,14 @@
                     @php(
                       $kelasLabel = $row->kelas_nama ?? optional(optional($row->siswa ?? null)->kelas ?? null)->nama_kelas ?? ''
                     )
+                    @php($kodeKompetensi = $row->kode_kompetensi ?? optional(optional(optional($row->siswa ?? null)->kelas ?? null)->kompetensi ?? null)->kode_kompetensi ?? '')
                     @php(
-                      $kelasTeks = $kelasLabel ? (\Illuminate\Support\Str::startsWith($kelasLabel,'Kelas') ? $kelasLabel : 'Kelas '.$kelasLabel) : ''
+                      $kelasKode = ($kelasLabel && $kodeKompetensi && stripos($kelasLabel, $kodeKompetensi) === false)
+                        ? ($kelasLabel.'-'.$kodeKompetensi)
+                        : $kelasLabel
+                    )
+                    @php(
+                      $kelasTeks = $kelasKode ? (\Illuminate\Support\Str::startsWith($kelasKode,'Kelas') ? $kelasKode : 'Kelas '.$kelasKode) : ''
                     )
                     <div class="font-medium text-gray-900">{{ $namaSiswa }}</div>
                     <div class="text-gray-600 text-xs">{{ $row->nisn }}@if($kelasTeks) - {{ $kelasTeks }}@endif</div>
@@ -151,12 +165,22 @@
                   </td>
                   <td class="py-4 px-6">
                     @php($detailId = 'detail_'.($row->id ?? md5($row->nisn.$row->tgl_bayar.$row->bulan_dibayar.$row->tahun_dibayar)))
-                    <button type="button"
-                            class="inline-flex items-center justify-center w-9 h-9 rounded-lg border border-blue-300 hover:bg-blue-50 transition-colors"
-                            data-toggle-details="#{{ $detailId }}"
-                            title="Detail">
-                      <i class="bi bi-eye text-blue-600"></i>
-                    </button>
+                    <div class="flex items-center gap-2">
+                      <button type="button"
+                              class="inline-flex items-center justify-center w-9 h-9 rounded-lg border border-blue-300 hover:bg-blue-50 transition-colors"
+                              data-toggle-details="#{{ $detailId }}"
+                              title="Detail">
+                        <i class="bi bi-eye text-blue-600"></i>
+                      </button>
+                      @php($pembayaranId = $row->id_pembayaran ?? $row->id ?? null)
+                      @if($pembayaranId)
+                        <a href="{{ route('petugas.pembayaran.kwitansi', $pembayaranId) }}"
+                           class="inline-flex items-center justify-center w-9 h-9 rounded-lg border border-emerald-300 hover:bg-emerald-50 transition-colors"
+                           title="Cetak Kwitansi (PDF)">
+                          <i class="bi bi-printer text-emerald-600"></i>
+                        </a>
+                      @endif
+                    </div>
                   </td>
                 </tr>
                 <tr id="{{ $detailId }}" class="hidden bg-gray-50">

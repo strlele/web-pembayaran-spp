@@ -7,6 +7,7 @@
   'paidMonthsRoute' => '#',
   'siswaSearchRoute' => '#',
   'previewDiskonRoute' => '#',
+  'redirectAfterSubmit' => null,
 ])
 
 <form id="{{$idPrefix}}_form" method="POST" action="{{ $action }}" class="space-y-4">
@@ -15,7 +16,7 @@
   <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
     <div class="relative">
       <label class="block text-sm font-medium text-gray-700">Pilih Siswa</label>
-      <input type="text" id="{{$idPrefix}}_siswa_search" autocomplete="off" placeholder="Ketik nama, NIS, atau NISN" value="{{ old('nisn') }}" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-emerald-600 focus:ring-emerald-600" />
+      <input type="text" id="{{$idPrefix}}_siswa_search" autocomplete="off" placeholder="Ketik Nama/ NISN" value="{{ old('nisn') }}" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-emerald-600 focus:ring-emerald-600" />
       <input type="hidden" name="nisn" id="{{$idPrefix}}_nisn" value="{{ old('nisn') }}" />
       <div id="{{$idPrefix}}_siswa_suggest" class="absolute z-20 mt-1 w-full rounded-md border border-gray-200 bg-white shadow hidden"></div>
       @error('nisn')<p class="text-sm text-red-600 mt-1">{{ $message }}</p>@enderror
@@ -29,7 +30,7 @@
 
   <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
     <div>
-      <label class="block text-sm font-medium text-gray-700">Status Sosial</label>
+      <label class="block text-sm font-medium text-gray-700">Kategori</label>
       <input type="text" id="{{$idPrefix}}_status_sosial" value="-" class="mt-1 block w-full rounded-md border-gray-300 bg-gray-50 shadow-sm focus:border-emerald-600 focus:ring-emerald-600" />
     </div>
     <div>
@@ -88,7 +89,7 @@
         <div class="font-semibold text-emerald-900">Rp <span id="{{$idPrefix}}_diskon_prestasi_display">0</span></div>
       </div>
       <div class="flex items-center justify-between rounded-md border border-emerald-100 bg-white px-3 py-2">
-        <div class="text-emerald-700">Potongan Status Sosial</div>
+        <div class="text-emerald-700">Potongan Kategori</div>
         <div class="font-semibold text-emerald-900">Rp <span id="{{$idPrefix}}_diskon_sosial_display">0</span></div>
       </div>
       <div class="flex items-center justify-between rounded-md border border-emerald-100 bg-white px-3 py-2 sm:col-span-2">
@@ -150,7 +151,7 @@
               <dd id="{{$idPrefix}}_cf_diskon_prestasi" class="text-sm font-semibold text-gray-900">-</dd>
             </div>
             <div class="sm:col-span-2 flex items-center justify-between rounded-lg border border-gray-100 bg-gray-50 p-3">
-              <dt class="text-gray-600">Diskon Status Sosial</dt>
+              <dt class="text-gray-600">Diskon Kategori</dt>
               <dd id="{{$idPrefix}}_cf_diskon_sosial" class="text-sm font-semibold text-gray-900">-</dd>
             </div>
             <div class="sm:col-span-2 flex items-center justify-between rounded-lg border border-gray-100 bg-gray-50 p-3">
@@ -172,6 +173,7 @@
 <script>
 (function(){
   const prefix = @json($idPrefix);
+  const redirectAfterSubmit = @json($redirectAfterSubmit);
   const form = document.getElementById(prefix + '_form');
   const hidden = document.getElementById(prefix + '_jumlah_bayar');
   const idSppHidden = document.getElementById(prefix + '_id_spp_hidden');
@@ -362,7 +364,62 @@
   sppSelect?.addEventListener('change', fetchPaidMonths);
   yearInput?.addEventListener('change', fetchPaidMonths);
   openBtn?.addEventListener('click', openWithSummary);
-  confirmBtn?.addEventListener('click', ()=> form.submit());
+  async function downloadThenRedirect(){
+    if (!form) return;
+    confirmBtn?.setAttribute('disabled', 'disabled');
+    try{
+      const fd = new FormData(form);
+      const res = await fetch(form.action, {
+        method: 'POST',
+        body: fd,
+      });
+
+      const ct = (res.headers.get('content-type') || '').toLowerCase();
+      const cd = res.headers.get('content-disposition') || '';
+      const isPdf = ct.includes('application/pdf') || cd.toLowerCase().includes('application/pdf') || cd.toLowerCase().includes('attachment');
+
+      if (!res.ok || !isPdf) {
+        if (res.redirected && res.url) {
+          window.location.href = res.url;
+          return;
+        }
+        const text = await res.text();
+        if (text && text.trim().toLowerCase().startsWith('<!doctype')) {
+          document.open();
+          document.write(text);
+          document.close();
+          return;
+        }
+        throw new Error('Gagal mengunduh kwitansi');
+      }
+
+      const blob = await res.blob();
+      let filename = 'kwitansi.pdf';
+      const m = /filename\*=UTF-8''([^;]+)|filename="?([^";]+)"?/i.exec(cd);
+      if (m) {
+        filename = decodeURIComponent(m[1] || m[2] || filename);
+      }
+
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.URL.revokeObjectURL(url);
+
+      setVisible(false);
+      if (redirectAfterSubmit) {
+        setTimeout(()=> { window.location.href = redirectAfterSubmit; }, 350);
+      }
+    }catch(e){
+      console.error(e);
+      confirmBtn?.removeAttribute('disabled');
+    }
+  }
+
+  confirmBtn?.addEventListener('click', downloadThenRedirect);
   modal?.querySelectorAll('[data-close]')?.forEach(el=> el.addEventListener('click', ()=> setVisible(false)));
   overlay?.addEventListener('click', ()=> setVisible(false));
   window.addEventListener('keydown', (e)=>{ if (e.key === 'Escape') setVisible(false); });
@@ -380,24 +437,16 @@
       items.forEach(item => {
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = 'block w-full text-left px-3 py-2 hover:bg-gray-50';
+        btn.className = 'group block w-full text-left px-3 py-2.5 rounded-md hover:bg-gray-50 focus:bg-gray-50 focus:outline-none transition';
 
         const label = item.label || (item.nama + ' (' + item.nisn + ')');
-        const kelas = item.kelas || '';
-        const kompetensi = item.kompetensi || '';
-        let subtitle = '';
-        if (kelas && kompetensi) {
-          subtitle = kelas + ' • ' + kompetensi;
-        } else if (kelas) {
-          subtitle = kelas;
-        } else if (kompetensi) {
-          subtitle = kompetensi;
-        }
-
-        btn.innerHTML = subtitle
-          ? '<div class="text-sm font-medium text-gray-900">' + label + '</div>' +
-            '<div class="text-xs text-gray-500 mt-0.5">' + subtitle + '</div>'
-          : '<div class="text-sm font-medium text-gray-900">' + label + '</div>';
+        btn.innerHTML =
+          '<div class="flex items-center justify-between gap-3">' +
+            '<div class="min-w-0">' +
+              '<div class="text-sm font-semibold text-gray-900 truncate">' + label + '</div>' +
+            '</div>' +
+            '<div class="text-[11px] text-gray-400 group-hover:text-gray-500 whitespace-nowrap">Pilih</div>' +
+          '</div>';
 
         btn.addEventListener('click', () => {
           siswaInput.value = label || item.nisn;

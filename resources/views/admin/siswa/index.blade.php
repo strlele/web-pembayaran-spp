@@ -11,7 +11,7 @@
         <div>
           <h1 class="text-3xl font-bold text-gray-900">Siswa</h1>
           <nav class="flex mt-2 text-sm text-gray-500">
-            <span>Data Siswa</span>
+            <span>Pengguna</span>
             <span class="mx-2">/</span>
             <span>Siswa</span>
             <span class="mx-2">/</span>

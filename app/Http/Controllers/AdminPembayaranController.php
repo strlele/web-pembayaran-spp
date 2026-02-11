@@ -9,6 +9,7 @@ use App\Models\PrestasiDiskon;
 use App\Services\DiskonPembayaranService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Barryvdh\DomPDF\Facade\Pdf;
 
 class AdminPembayaranController extends Controller
 {
@@ -135,6 +136,19 @@ class AdminPembayaranController extends Controller
                     ->orderByDesc('tahun')
                     ->orderByRaw("FIELD(bulan,'Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember')")
                     ->first();
+
+                $kelasNama = optional($s->kelas)->nama_kelas;
+                $kodeKompetensi = optional(optional($s->kelas)->kompetensi)->kode_kompetensi;
+                $kelasKode = $kelasNama;
+                if ($kelasNama && $kodeKompetensi) {
+                    $kelasKode = stripos($kelasNama, $kodeKompetensi) === false
+                        ? ($kelasNama . '-' . $kodeKompetensi)
+                        : $kelasNama;
+                }
+
+                $label = trim($s->nama
+                    . ($kelasKode ? (' – ' . $kelasKode) : '')
+                    . ' (' . $s->nisn . ')');
                 return [
                     'nisn' => $s->nisn,
                     'nis' => $s->nis,
@@ -142,9 +156,11 @@ class AdminPembayaranController extends Controller
                     'id_spp' => $s->id_spp,
                     'status_sosial' => $s->status_sosial ?? 'normal',
                     'peringkat' => $prestasi ? (int) $prestasi->peringkat : null,
-                    'kelas' => optional($s->kelas)->nama_kelas,
+                    'kelas' => $kelasNama,
+                    'kelas_kode' => $kelasKode,
+                    'kode_kompetensi' => $kodeKompetensi,
                     'kompetensi' => optional(optional($s->kelas)->kompetensi)->nama_kompetensi,
-                    'label' => trim($s->nama . ($s->kelas ? (' - ' . $s->kelas->nama_kelas) : '') . ' (' . $s->nisn . ')'),
+                    'label' => $label,
                 ];
             });
         return response()->json($items);
@@ -157,6 +173,7 @@ class AdminPembayaranController extends Controller
             ->leftJoin('petugas', 'pembayaran.id_petugas', '=', 'petugas.id_petugas')
             ->leftJoin('siswa', 'pembayaran.nisn', '=', 'siswa.nisn')
             ->leftJoin('kelas', 'siswa.id_kelas', '=', 'kelas.id_kelas')
+            ->leftJoin('kompetensi_keahlian', 'kelas.id_kompetensi', '=', 'kompetensi_keahlian.id_kompetensi')
             ->select(
                 'pembayaran.*',
                 'spp.tahun as spp_tahun',
@@ -164,7 +181,8 @@ class AdminPembayaranController extends Controller
                 'petugas.nama_petugas as entri_nama',
                 'petugas.level as entri_level',
                 'siswa.nama as nama_siswa',
-                'kelas.nama_kelas as kelas_nama'
+                'kelas.nama_kelas as kelas_nama',
+                'kompetensi_keahlian.kode_kompetensi as kode_kompetensi'
             );
 
         if ($request->filled('nisn')) {
@@ -184,8 +202,23 @@ class AdminPembayaranController extends Controller
         $items = $query->orderByDesc('pembayaran.tgl_bayar')->paginate(5)->appends($request->query());
 
         $sppOptions = Spp::orderByDesc('tahun')->get();
-        $siswaOptions = Siswa::with(['kelas'])->orderBy('nama')->get();
+        $siswaOptions = Siswa::with(['kelas.kompetensi'])->orderBy('nama')->get();
         return view('admin.pembayaran.history', compact('items', 'sppOptions', 'siswaOptions'));
+    }
+
+    public function kwitansiPdf(Pembayaran $pembayaran)
+    {
+        $pembayaran->loadMissing(['siswa.kelas.kompetensi', 'spp', 'petugas']);
+
+        $pembayaranList = collect([$pembayaran]);
+        $fileName = 'kwitansi-spp-admin-' . $pembayaran->nisn . '-' . now()->format('YmdHis') . '.pdf';
+
+        $pdf = Pdf::loadView('petugas.pembayaran.kwitansi-pdf', [
+            'pembayaranList' => $pembayaranList,
+            'message' => 'Cetak ulang kwitansi untuk 1 bulan',
+        ]);
+
+        return $pdf->download($fileName);
     }
 
     // Endpoint: daftar bulan yang sudah dibayar untuk kombinasi NISN, tahun, dan SPP

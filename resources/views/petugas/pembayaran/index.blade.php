@@ -27,6 +27,7 @@
         'paidMonthsRoute' => route('petugas.pembayaran.paid_months'),
         'siswaSearchRoute' => route('petugas.pembayaran.siswa_search'),
         'previewDiskonRoute' => route('petugas.pembayaran.preview_diskon'),
+        'redirectAfterSubmit' => route('petugas.pembayaran.history'),
       ])
     </div>
   </div>
